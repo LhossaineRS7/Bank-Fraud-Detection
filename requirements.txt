@@ -1,0 +1,11 @@
+Flask>=3.0.0
+scikit-learn
+xgboost
+imbalanced-learn
+shap
+SQLAlchemy
+pandas
+numpy
+matplotlib
+seaborn
+jupyter
