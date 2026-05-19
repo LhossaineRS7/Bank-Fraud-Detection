@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Détection de Fraude</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f8f9fa; padding-top: 30px; }
+        .stat-card { border-radius: 10px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+<div class="container mb-5">
+    <h2 class="mb-4">📊 Dashboard Administrateur</h2>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card stat-card bg-primary text-white p-4">
+                <h5>Total Transactions Analysées</h5>
+                <h2 id="total-count">0</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card bg-danger text-white p-4">
+                <h5>Fraudes Détectées</h5>
+                <h2 id="fraud-count">0</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card bg-success text-white p-4">
+                <h5>Transactions Légitimes</h5>
+                <h2 id="normal-count">0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card stat-card p-4 h-100">
+                <h5 class="mb-3">Répartition des Transactions</h5>
+                <canvas id="fraudChart"></canvas>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card stat-card p-4 h-100" style="overflow-y: auto; max-height: 400px;">
+                <h5 class="mb-3">Dernières Analyses (Historique)</h5>
+                <table class="table table-sm table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date & Heure</th>
+                            <th>Montant</th>
+                            <th>Risque (%)</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Fetch stats and render chart
+    async function loadDashboard() {
+        try {
+            // 1. Fetch Stats
+            const statsResponse = await fetch('/stats');
+            const stats = await statsResponse.json();
+
+            document.getElementById('total-count').innerText = stats.total_transactions;
+            document.getElementById('fraud-count').innerText = stats.frauds_detected;
+            document.getElementById('normal-count').innerText = stats.normals_detected;
+
+            // Render Chart.js Pie Chart
+            const ctx = document.getElementById('fraudChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Légitimes', 'Fraudes'],
+                    datasets: [{
+                        data: [stats.normals_detected, stats.frauds_detected],
+                        backgroundColor: ['#198754', '#dc3545']
+                    }]
+                }
+            });
+
+            // 2. Fetch History
+            const historyResponse = await fetch('/history');
+            const history = await historyResponse.json();
+
+            const tbody = document.getElementById('history-table-body');
+            history.forEach(log => {
+                const statusBadge = log.is_fraud
+                    ? '<span class="badge bg-danger">Fraude</span>'
+                    : '<span class="badge bg-success">Normal</span>';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${log.id}</td>
+                        <td>${log.timestamp}</td>
+                        <td>${log.amount.toFixed(2)} €</td>
+                        <td>${log.fraud_probability.toFixed(2)}%</td>
+                        <td>${statusBadge}</td>
+                    </tr>
+                `;
+            });
+
+        } catch (error) {
+            console.error("Erreur de chargement du dashboard:", error);
+        }
+    }
+
+    // Run when page loads
+    window.onload = loadDashboard;
+</script>
+
+</body>
+</html>
