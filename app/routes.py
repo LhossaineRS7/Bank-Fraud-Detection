@@ -35,6 +35,7 @@ def predict():
         return jsonify(result), 200
 
     except Exception as e:
+        print(f"❌ ERREUR API: {str(e)}")
         return jsonify({"error": str(e)}), 400
 
 

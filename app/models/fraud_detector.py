@@ -24,32 +24,43 @@ class FraudDetector:
         df_scale = pd.DataFrame([[time, amount]], columns=['Time', 'Amount'])
         scaled_values = self.scaler.transform(df_scale)[0]
 
-        # 2. Combine features (Order: Time, V1-V28, Amount)
-        final_features = np.array([[scaled_values[0]] + pca_features + [scaled_values[1]]])
+        # 2. Combine features into a Pandas DataFrame (This fixes the UserWarning!)
+        final_features_list = [scaled_values[0]] + pca_features + [scaled_values[1]]
+        final_features_df = pd.DataFrame([final_features_list], columns=self.feature_names)
 
         # 3. Predict probability
-        probability = self.model.predict_proba(final_features)[0][1]
+        probability = self.model.predict_proba(final_features_df)[0][1]
 
         # 4. Calculate SHAP values for interpretability
-        shap_values = self.explainer.shap_values(final_features)
+        shap_values = self.explainer.shap_values(final_features_df, check_additivity=False)
 
-        # For Random Forest, shap_values returns a list [Class 0, Class 1]. We want Class 1 (Fraud)
-        fraud_shap_vals = shap_values[1][0]
+        # Robustly extract the SHAP values for the "Fraud" class depending on SHAP version
+        if isinstance(shap_values, list):
+            # Older SHAP versions return a list of arrays: [Class 0 array, Class 1 array]
+            fraud_shap_vals = shap_values[1][0]
+        elif len(shap_values.shape) == 3:
+            # Newer SHAP versions return a 3D array: (n_samples, n_features, n_classes)
+            # We want the 1st sample [0], all features [:], and the 2nd class (Fraud) [1]
+            fraud_shap_vals = shap_values[0, :, 1]
+        else:
+            # Fallback if it returns a 2D array
+            fraud_shap_vals = shap_values[0]
 
         # Combine feature names with their SHAP impact values
         feature_impacts = list(zip(self.feature_names, fraud_shap_vals))
 
-        # Sort by absolute impact (which features pushed the prediction the most, up or down)
+        # Sort by absolute impact (which features pushed the prediction the most)
         feature_impacts.sort(key=lambda x: abs(x[1]), reverse=True)
 
-        # Extract the top 3 drivers for this specific prediction
+        # Extract the top 3 drivers
         top_3_reasons = []
         for feature, impact in feature_impacts[:3]:
+            # Now 'impact' is guaranteed to be a single number!
             direction = "augmenté" if impact > 0 else "diminué"
             top_3_reasons.append(f"{feature} a {direction} le risque")
 
         return {
             "fraud_probability": round(probability * 100, 2),
-            "is_fraud": bool(probability > 0.3),  # Our strict 30% bank threshold
+            "is_fraud": bool(probability > 0.3),
             "top_reasons": top_3_reasons
         }

@@ -80,7 +80,6 @@
         const dataPayload = Object.fromEntries(formData.entries());
 
         try {
-            // Send POST request to our Flask endpoint
             const response = await fetch('/predict', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -88,21 +87,35 @@
             });
 
             const result = await response.json();
-
-            // Display results
             resultBox.style.display = 'block';
+
+            // If the backend threw an error, display it and stop
+            if (result.error) {
+                resultBox.className = 'alert alert-warning text-center p-4';
+                resultBox.innerHTML = `⚠️ Erreur du Serveur : ${result.error}`;
+                return;
+            }
+
+            // Format the SHAP reasons into an HTML list
+            let reasonsHtml = '<ul class="text-start mt-3" style="font-size: 0.9em;">';
+            result.top_reasons.forEach(reason => {
+                reasonsHtml += `<li>${reason}</li>`;
+            });
+            reasonsHtml += '</ul>';
+
             if (result.is_fraud) {
                 resultBox.className = 'alert alert-danger text-center p-4';
-                resultBox.innerHTML = `⚠️ ALERTE : Transaction Frauduleuse Détectée !<br>Probabilité : ${result.fraud_probability}%`;
+                resultBox.innerHTML = `⚠️ ALERTE : Transaction Frauduleuse Détectée !<br>Probabilité : ${result.fraud_probability}% <hr> <strong>Facteurs Clés (SHAP) :</strong> ${reasonsHtml}`;
             } else {
                 resultBox.className = 'alert alert-success text-center p-4';
-                resultBox.innerHTML = `✅ Transaction Légitime.<br>Probabilité de fraude : ${result.fraud_probability}%`;
+                resultBox.innerHTML = `✅ Transaction Légitime.<br>Probabilité de fraude : ${result.fraud_probability}% <hr> <strong>Facteurs Clés (SHAP) :</strong> ${reasonsHtml}`;
             }
         } catch (error) {
             resultBox.style.display = 'block';
             resultBox.className = 'alert alert-warning text-center p-4';
             resultBox.innerHTML = `Erreur de connexion au serveur d'IA.`;
             console.error(error);
+
         } finally {
             // Restore button
             btn.disabled = false;
