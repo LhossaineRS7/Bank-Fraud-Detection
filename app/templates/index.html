@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portail de Détection de Fraude</title>
+    <!-- Using Bootstrap 5 for a clean, professional UI -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; padding-top: 40px; }
+        .card { box-shadow: 0 4px 8px rgba(0,0,0,0.05); border: none; border-radius: 10px; }
+        .header-title { color: #2c3e50; font-weight: 700; }
+        #result-box { display: none; margin-top: 20px; font-weight: bold; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card p-5">
+                <h2 class="header-title mb-4 text-center">Système d'Analyse de Transactions</h2>
+                <p class="text-muted text-center mb-4">Saisissez les paramètres de la transaction pour évaluer le risque de fraude en temps réel.</p>
+
+                <form id="fraudForm">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="time" class="form-label">Heure (Time - Secondes depuis la première transaction)</label>
+                            <input type="number" step="any" class="form-control" id="time" name="time" required value="0">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="amount" class="form-label">Montant de la transaction (€)</label>
+                            <input type="number" step="any" class="form-control" id="amount" name="amount" required value="150.00">
+                        </div>
+                    </div>
+
+                    <h5 class="mb-3 mt-4 text-secondary">Composantes Principales (PCA Features V1 - V28)</h5>
+                    <div class="row" id="pca-inputs">
+                        <!-- V1 to V28 will be injected here by JavaScript -->
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">Lancer l'Analyse de Fraude</button>
+                    </div>
+                </form>
+
+                <!-- This alert box will show the JSON prediction result -->
+                <div id="result-box" class="alert text-center p-4"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Dynamically generate the 28 PCA inputs to keep HTML clean
+    const pcaContainer = document.getElementById('pca-inputs');
+    for (let i = 1; i <= 28; i++) {
+        pcaContainer.innerHTML += `
+            <div class="col-md-3 col-sm-4 mb-3">
+                <label for="V${i}" class="form-label" style="font-size: 0.85em;">V${i}</label>
+                <input type="number" step="any" class="form-control form-control-sm" id="V${i}" name="V${i}" value="0.0">
+            </div>
+        `;
+    }
+
+    // 2. Handle the form submission to the Flask API
+    document.getElementById('fraudForm').addEventListener('submit', async function(e) {
+        e.preventDefault(); // Prevent page reload
+
+        const btn = document.getElementById('submitBtn');
+        const resultBox = document.getElementById('result-box');
+
+        // UX: Change button state
+        btn.disabled = true;
+        btn.innerText = "Analyse en cours...";
+        resultBox.style.display = 'none';
+
+        // Gather all form data
+        const formData = new FormData(this);
+        const dataPayload = Object.fromEntries(formData.entries());
+
+        try {
+            // Send POST request to our Flask endpoint
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dataPayload)
+            });
+
+            const result = await response.json();
+
+            // Display results
+            resultBox.style.display = 'block';
+            if (result.is_fraud) {
+                resultBox.className = 'alert alert-danger text-center p-4';
+                resultBox.innerHTML = `⚠️ ALERTE : Transaction Frauduleuse Détectée !<br>Probabilité : ${result.fraud_probability}%`;
+            } else {
+                resultBox.className = 'alert alert-success text-center p-4';
+                resultBox.innerHTML = `✅ Transaction Légitime.<br>Probabilité de fraude : ${result.fraud_probability}%`;
+            }
+        } catch (error) {
+            resultBox.style.display = 'block';
+            resultBox.className = 'alert alert-warning text-center p-4';
+            resultBox.innerHTML = `Erreur de connexion au serveur d'IA.`;
+            console.error(error);
+        } finally {
+            // Restore button
+            btn.disabled = false;
+            btn.innerText = "Lancer l'Analyse de Fraude";
+        }
+    });
+</script>
+</body>
+</html>
