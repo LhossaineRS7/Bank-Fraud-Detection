@@ -1,0 +1,16 @@
+# Ignorer l'environnement virtuel
+venv/
+.venv/
+env/
+
+# Ignorer le dataset lourd
+data/creditcard.csv
+data/*.csv
+*.csv
+# Ignorer les caches Python et IDE
+__pycache__/
+*.pyc
+.pytest_cache/
+.XML
+.idea/
+.vscode/

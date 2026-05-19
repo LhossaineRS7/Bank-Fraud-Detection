@@ -1,0 +1,35 @@
+[33mcommit eeed1d8d2d41aa962a99b3e78162bc38ce950127[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+Author: LhossaineRS7 <lhossaine.soussani@uit.ac.ma>
+Date:   Tue May 19 20:56:47 2026 +0100
+
+    add a Readme
+
+[33mcommit 5a12bfbec21fa15b4e23246c5985dfd0410d0163[m
+Author: LhossaineRS7 <lhossaine.soussani@uit.ac.ma>
+Date:   Tue May 19 20:28:34 2026 +0100
+
+    adding SHAP  to explain the reasons for why the it is a fraud transaction
+
+[33mcommit ea77540843921deb69dcbdb8f421ecd14166ea69[m
+Author: LhossaineRS7 <lhossaine.soussani@uit.ac.ma>
+Date:   Tue May 19 20:04:30 2026 +0100
+
+    update the fraud probality from 50% to 30% and add showing the reasons why it is a fraud
+
+[33mcommit 8b8e475e1246c782527bc2f0a0c5468d274ab36c[m
+Author: LhossaineRS7 <lhossaine.soussani@uit.ac.ma>
+Date:   Tue May 19 19:10:47 2026 +0100
+
+    add  json history to each lunch of fraud detection
+
+[33mcommit de3059b4011c8e7980d8e405fe96312e684118ea[m
+Author: LhossaineRS7 <lhossaine.soussani@uit.ac.ma>
+Date:   Tue May 19 18:56:51 2026 +0100
+
+    sent it to Flask backend, passed it through Python data pipeline, fed it to the Random Forest model, and returned the prediction back to the screen
+
+[33mcommit d9bdceb181e99bf76222228b05cc87a42ff1cf96[m
+Author: LhossaineRS7 <lhossaine.soussani@uit.ac.ma>
+Date:   Thu Apr 30 21:51:36 2026 +0100
+
+    Exploration des données et Prétraitement et modélisation
